@@ -15,3 +15,4 @@ The KCC format, lifecycle, and finalization criteria are defined in [KCC-0](kcc-
 | [2](kcc-0002.md) | Standards Track, ABI | Authority Schemes | Romain Billot, Michael Sutton | Final |
 | [20](kcc-0020.md) | Standards Track, Application | Fungible Token Covenant Specification | Sivan Helfer, Michael Sutton, Ori Newman, Romain Billot | Final |
 | [23](kcc-0023.md) | Standards Track / Application | MJ: Metadata JSON | Sivan Helfer | Draft |
+| [?](kcc-XXXX.md) | Informational | Deployed Purpose 45 Multisig Layout | InKasWeRust | Draft |
