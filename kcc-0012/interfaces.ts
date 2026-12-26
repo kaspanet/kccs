@@ -237,7 +237,7 @@ export interface SignTransactionParams {
   signInputs: SignInput[];
 }
 
-/** One input of kaspa_signInputs: the account that signs is named explicitly. */
+/** One input of kaspa_signInputs: the address that signs is named explicitly. */
 export interface SignInputsInput {
   index: number;
   address: Address;

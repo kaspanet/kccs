@@ -118,6 +118,12 @@
     "re-serializing with the member order of Section 7.8 yields compactJson",
     "bundleJson is a JSON array of one PSKT object with members global, inputs, outputs"
   ],
+  "accepts": [
+    {
+      "input": "the pskb with the member \"unlistedMember\": 7 added to its first Input object",
+      "reason": "Section 7.8 allows members that it does not list; a wallet that returns the bundle MUST keep the member and its value"
+    }
+  ],
   "rejects": [
     {
       "input": "the pskb with its leading PSKB removed",

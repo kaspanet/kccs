@@ -132,7 +132,7 @@
       "code": "4900 when disconnected, -32603 otherwise"
     },
     {
-      "condition": "kaspa_signInputs with an address that is not an authorized account",
+      "condition": "kaspa_signInputs with an address that belongs to no authorized account",
       "code": 4100
     },
     {
