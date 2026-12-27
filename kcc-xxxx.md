@@ -19,6 +19,7 @@ Requires: KCC-1, KIP-17, KIP-20
   - [3. Receiving payments](#3-receiving-payments)
   - [4. Opening an account](#4-opening-an-account)
   - [5. Spending and changing policy](#5-spending-and-changing-policy)
+    - [Rotating hashed Schnorr or ECDSA keys](#rotating-hashed-schnorr-or-ecdsa-keys)
   - [6. Discovery and recovery](#6-discovery-and-recovery)
 - [Rationale](#rationale)
 - [Backwards Compatibility](#backwards-compatibility)
@@ -292,6 +293,39 @@ per transaction. These amounts are illustrative.
 | Open | Range 1, coin 100 | Controller 1, account 97.99, two ranges of 1 each |
 | Pay Bob and rotate | Coin 20, account 97.99, controller 1 | Bob 12, change 7.99, account 97.99, next controller state 1 |
 
+#### Rotating hashed Schnorr or ECDSA keys
+
+Suppose Alice's signer supports Schnorr or ECDSA but lacks WOTS+C and
+SLH-DSA support. She can still keep her active public key hidden between
+spends. Her controller uses one of the public-key commitments from
+[KCC-2](kcc-0002.md) Section 2.2.
+
+| Scheme | Public key `P` | Commitment `Hash(P)` |
+| --- | --- | --- |
+| `p2pkh-schnorr/v1` | 32-byte x-only Schnorr key | Unkeyed BLAKE3 over the 32 bytes |
+| `p2pkh-ecdsa/v1` | 33-byte compressed ECDSA key | Unkeyed BLAKE3 over the 33 bytes |
+
+1. **Open.** Alice embeds `Hash(P0)` in `R0`. Opening reveals `R0`, so
+   observers learn the key hash while `P0` stays private. The permanent
+   slot is still `s = H(R0)`, using the P2SH BLAKE2b commitment.
+2. **Pay Bob.** Alice derives a fresh key pair and verifies that the next
+   controller commits to `Hash(P1)`. She signs the transaction, including
+   that successor output, with the private key for `P0`. The `authorize`
+   proof reveals `P0`, the signature and `Hash(P1)`. The controller checks
+   the current key hash and signature and requires a single successor under
+   `D` with the same scheme and a different key hash.
+3. **Receive again.** Once the payment settles, `P0` can no longer authorize
+   a spend. Alice's change, untouched coins and future exchange withdrawals
+   all follow `Hash(P1)` at the same address. Her next spend reveals `P1`
+   and installs `Hash(P2)`.
+
+This offers **partial post-quantum protection**. A sufficiently fast quantum
+attacker could still use the revealed public key to authorize a conflicting
+spend before the rotation settles. If the transaction is dropped, the
+exposed key remains active. Alice also needs to avoid key reuse and keep
+future public keys private, including any extended public key from which
+they can be derived.
+
 ### 6. Discovery and recovery
 
 A wallet can reconstruct candidate addresses from its seed and the
@@ -366,7 +400,7 @@ Each claim creates at most four outputs, independent of registry size.
 Existing senders can pay ordinary P2SH addresses. Spending and discovery
 require KAA support. KAA introduces no consensus changes.
 
-The `covenant-id/v1` scheme of [KCC-2](kcc-0002.md) checks participation
+The `covenant-id/v1` scheme of KCC-2 checks participation
 by a lineage. Every account and free range in this registry shares `C`.
 Likewise, a coin at the receive script can participate in an unsigned
 opening. Neither check alone proves the approval of a particular account.
