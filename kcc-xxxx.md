@@ -40,20 +40,17 @@ the transaction leaves unspent.
 
 ## Motivation
 
-Suppose Alice wants to use a one-time signature scheme. An exchange has her
-withdrawal address on file. If the address commits directly to a one-time
-key, what happens when the exchange pays her again after she has used it?
+If a receiving address commits directly to a one-time signing key, all
+payments to that address share the same key. After the first spend,
+spending any remaining or newly received coins would require key reuse.
 
-With KAA, Alice gives the exchange a regular pay-to-script-hash (P2SH)
-address. The exchange pays her 100 KAS and a friend pays her another 20 KAS
-while she is offline. Alice uses the first payment to open her account
-without using her signing key. She spends the second payment with her first
-key and installs the next key in the same transaction. The exchange can keep
-using the address indefinitely.
+KAA allows a wallet to rotate the signing key for all coins at a permanent
+pay-to-script-hash (P2SH) address. Senders can reuse the address, for example
+for recurring exchange withdrawals, without tracking key rotations.
 
-This requires two properties. Alice must be able to derive the address before
-she knows which outpoint will fund the account. And once she has changed
-keys, nobody may use another payment to reinstall the initial key.
+To receive funds before account initialization, the wallet needs to derive
+the address independently of the funding outpoint. Initialization must also
+be unique so that a later payment cannot reinstall the initial key.
 
 ## Specification
 
@@ -240,9 +237,9 @@ so two deposits cannot both count the same account output as repayment.
 A wallet without a large enough deposit can use external funding.
 
 Opening requires no signature from the initial controller. Anyone who knows
-`R0` can submit a claim. Even if another party wins the race using its own
-funding, the controller script must match the commitment in Alice's address.
-Her unspent payments then follow the ordinary spending path.
+`R0` can submit a claim. A third party can fund the opening, but the
+controller script must still match the commitment in the receiving address.
+All unspent payments then follow the ordinary spending path.
 
 ### 5. Spending and changing policy
 
@@ -280,8 +277,8 @@ existing controller or create one in the same transaction. The old policy
 governs retirement of the old controller. The slot remains `H(R0)` in
 both cases.
 
-For example, a WOTS+C controller can verify one signature for all of Alice's
-inputs, require a fresh public key and increment a counter. A replacement
+For example, a WOTS+C controller can verify one signature for all inputs
+of an account, require a fresh public key and increment a counter. A replacement
 could instead move the account to a two-of-three policy. Neither operation
 requires moving the other coins or notifying senders.
 
@@ -291,40 +288,39 @@ per transaction. These amounts are illustrative.
 | Transaction | Inputs | Outputs |
 | --- | --- | --- |
 | Open | Range 1, coin 100 | Controller 1, account 97.99, two ranges of 1 each |
-| Pay Bob and rotate | Coin 20, account 97.99, controller 1 | Bob 12, change 7.99, account 97.99, next controller state 1 |
+| Pay and rotate | Coin 20, account 97.99, controller 1 | Recipient 12, change 7.99, account 97.99, next controller state 1 |
 
 #### Rotating hashed Schnorr or ECDSA keys
 
-Suppose Alice's signer supports Schnorr or ECDSA but lacks WOTS+C and
-SLH-DSA support. She can still keep her active public key hidden between
-spends. Her controller uses one of the public-key commitments from
-[KCC-2](kcc-0002.md) Section 2.2.
+For signers without WOTS+C or SLH-DSA support, a controller can keep the
+active Schnorr or ECDSA public key hidden between spends by rotating the
+public-key commitment defined in [KCC-2](kcc-0002.md) Section 2.2.
 
 | Scheme | Public key `P` | Commitment `Hash(P)` |
 | --- | --- | --- |
 | `p2pkh-schnorr/v1` | 32-byte x-only Schnorr key | Unkeyed BLAKE3 over the 32 bytes |
 | `p2pkh-ecdsa/v1` | 33-byte compressed ECDSA key | Unkeyed BLAKE3 over the 33 bytes |
 
-1. **Open.** Alice embeds `Hash(P0)` in `R0`. Opening reveals `R0`, so
-   observers learn the key hash while `P0` stays private. The permanent
-   slot is still `s = H(R0)`, using the P2SH BLAKE2b commitment.
-2. **Pay Bob.** Alice derives a fresh key pair and verifies that the next
-   controller commits to `Hash(P1)`. She signs the transaction, including
-   that successor output, with the private key for `P0`. The `authorize`
-   proof reveals `P0`, the signature and `Hash(P1)`. The controller checks
+1. **Initialization.** The initial controller script `R0` contains
+   `Hash(P0)`. Opening reveals `R0` while keeping `P0` hidden. The permanent
+   slot is `s = H(R0)`, using the P2SH BLAKE2b commitment.
+2. **Payment and rotation.** The wallet derives a fresh key pair and verifies
+   that the successor controller commits to `Hash(P1)`. The signature under
+   `P0` covers the transaction, including the successor output. The
+   `authorize` proof reveals `P0`, the signature and `Hash(P1)`. The controller checks
    the current key hash and signature and requires a single successor under
    `D` with the same scheme and a different key hash.
-3. **Receive again.** Once the payment settles, `P0` can no longer authorize
-   a spend. Alice's change, untouched coins and future exchange withdrawals
-   all follow `Hash(P1)` at the same address. Her next spend reveals `P1`
-   and installs `Hash(P2)`.
+3. **Subsequent payments.** Once the rotation settles, `P0` can no longer
+   authorize a spend. The controller commitment `Hash(P1)` applies to change,
+   unspent coins and future payments to the same address. The next spend
+   reveals `P1` and installs `Hash(P2)`.
 
-This offers **partial post-quantum protection**. A sufficiently fast quantum
+Key rotation provides partial post-quantum protection. A sufficiently fast quantum
 attacker could still use the revealed public key to authorize a conflicting
 spend before the rotation settles. If the transaction is dropped, the
-exposed key remains active. Alice also needs to avoid key reuse and keep
-future public keys private, including any extended public key from which
-they can be derived.
+exposed key remains active. Protection between spends depends on avoiding
+key reuse and keeping future public keys private, including any extended
+public key from which they can be derived.
 
 ### 6. Discovery and recovery
 
@@ -347,20 +343,19 @@ signatures depend on the wallet and controller policy.
 
 ## Rationale
 
-### Why use ranges?
+### Offline address derivation and range claims
 
-A newly issued Covenant ID depends on a funding outpoint. Making it the
-receiving address would force Alice to fund her account before she could
-tell the exchange where to send the first payment. Instead, Alice knows
-`C` and `H(R0)` offline. The funding-dependent ID lives in the account,
-where it can change without affecting the address.
+The controller's Covenant ID depends on the funding outpoint. Including
+that ID in the receiving address would require funding before address
+derivation. KAA stores the controller ID in the account UTXO. The wallet
+can derive the address offline from `C` and `H(R0)`.
 
 Two payments have different outpoints. If either could independently
 create an account, both could install the initial controller. A free range
 gives both attempts a common input. Validators can check its availability
 and the split using only the transaction and its spent UTXOs.
 
-### Why can a slot open only once?
+### Uniqueness of account initialization
 
 For each slot $x$, let $F(x)$ count the live ranges in $C$ containing $x$
 and let $A(x)$ count the live accounts in $C$ for $x$. The invariant is
