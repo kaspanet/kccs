@@ -68,7 +68,12 @@ transaction introspection from
 [KIP-17](https://github.com/kaspanet/kips/blob/e4ae2332117b5cb68bd6188e065ef885b6d17939/kip-0017.md)
 and the Covenant IDs and output bindings of
 [KIP-20](https://github.com/kaspanet/kips/blob/e4ae2332117b5cb68bd6188e065ef885b6d17939/kip-0020.md).
-Indices are zero-based. Amounts are in sompi.
+The optional controller example uses the authority schemes of
+[KCC-2](kcc-0002.md).
+
+`H(R)` denotes the P2SH commitment to redeem script `R`, and `P2SH(R)`
+denotes its complete script public key, including the version. Indices
+are zero-based. Amounts are in sompi.
 
 | UTXO | Redeem script | Covenant ID | Purpose |
 | --- | --- | --- | --- |
@@ -77,13 +82,12 @@ Indices are zero-based. Amounts are in sompi.
 | Account | `Account(s,D)` | `C` | Assigns slot `s` to the current controller `D`. |
 | Controller | Policy-specific program | `D` | Authorizes transactions and updates its own state. |
 
-This convention fixes how programs interact. Each deployment supplies its
-own executable templates. Wallets using the same deployment and initial
-controller script derive the same address. A wallet MUST pin the templates
-and parameters for as long as it uses addresses from that deployment.
+The `Receive`, `Free` and `Account` templates each have two `byte[32]`
+state fields in the order shown above. Their sets of possible programs
+MUST be disjoint.
 
 A deployment MUST publish the network, registry genesis transaction and
-authorizing input, the exact KCC-1 template prefix and suffix for each of
+authorizing input, the exact template prefix and suffix for each of
 `Free`, `Account` and `Receive`, and the following three parameters.
 
 | Parameter | Meaning | Allowed values |
@@ -92,30 +96,14 @@ authorizing input, the exact KCC-1 template prefix and suffix for each of
 | `f_max` | Maximum opening fee contribution from all deposits combined | Nonnegative |
 | `max_funding_inputs` | Maximum number of deposits per opening, excluding the sponsor | Positive integer |
 
-The RECOMMENDED initial value of `max_funding_inputs` is 16. The programs
-MUST enforce the limits in Section 4. Wallets MAY select any consensus-valid
-output values consistent with those limits and the controller policy.
-KAA imposes no fixed range value, minimum account balance or fixed
-controller balance.
+The RECOMMENDED initial value of `max_funding_inputs` is 16. A wallet MUST
+pin a deployment's templates and parameters for as long as it uses addresses
+from that deployment. Wallets MAY select any consensus-valid output values
+consistent with Section 4 and the controller policy.
 
-Each template has two `byte[32]` state fields in the order shown in the
-table. The three sets of possible programs MUST be disjoint. Given fields
-`x` and `y`, the exact redeem script is
-
-```text
-prefix || 20 || x || 20 || y || suffix
-```
-
-Here `20` is the hexadecimal push opcode. Write `H(R)` for the unkeyed
-32-byte BLAKE2b commitment to the complete redeem script `R` and `P2SH(R)`
-for version 0 with script `aa 20 || H(R) || 87`. Every script comparison
-MUST include the version. Programs MUST authenticate the templates used to
-reconstruct other programs and continuations as in KCC-1 Section 3.7.
-A witness alone cannot select a template.
-
-Programs MUST expose the following entrypoints using KCC-1 argument encoding
-and dispatch. The controller defines the contents of `proof` and its own
-state encoding. KAA does not prescribe a signature scheme.
+Programs MUST expose the following entrypoints. The controller defines
+its state and the contents of `proof`. KAA does not prescribe a signature
+scheme.
 
 | Program | Function signature | Arguments in order |
 | --- | --- | --- |
@@ -125,15 +113,8 @@ state encoding. KAA does not prescribe a signature scheme.
 | Account | `advance(int,byte[32])` | Controller input index `j`, next controller ID `D_next` |
 | Controller | `authorize(int,bool,byte[])` | Account input index `i`, replacement flag, `proof` |
 
-Every supplied index MUST select an existing input or output of the specified
-kind. All checks refer to the actual transaction and spent UTXOs. When
-checking another input's invocation, a program MUST verify the canonical
-KCC-1 invocation, including its dispatch tag, against that input's actual
-signature script. Each continuation check MUST verify the complete script
-public key, Covenant ID and authorizing input. Continuation counts are local
-to the authorizing input, using the KIP-20 authorized-output context. Even
-when several accounts under `C` participate, each validates its own transition.
-There is no shared transition under KCC-1 Section 3.8.1.
+Each registry input MUST validate its own continuations independently,
+even when the transaction spends several accounts under the same `C`.
 
 ### 2. Registry genesis
 
@@ -142,7 +123,7 @@ encoded as 32 bytes, most significant byte first. Comparisons MUST use all
 32 bytes. A valid range has `0 <= a <= b <= M`. For example, a script can
 compare the bytes lexicographically, treating each byte as unsigned.
 
-Before using a registry, a wallet MUST verify that the complete KIP-20
+Before using a registry, a wallet MUST verify that the complete
 genesis group for its nonzero ID `C` consists of `Free` outputs whose
 intervals partition `[0,M]` exactly. It MUST verify the scripts and
 recompute `C` from the authorizing outpoint and the ordered group using
@@ -245,16 +226,14 @@ flowchart TD
 ```
 
 The range MUST inspect output 0's binding directly, require authorizing
-input 1 and require a nonzero `D` distinct from `C`. KIP-20 excludes genesis
-outputs from `OpAuthOutputCount`. The builder can compute
+input 1 and require a nonzero `D` distinct from `C`. The builder can compute
 
 ```text
 D = covenant_id(input[1].previous_outpoint, [(0, output[0])])
 ```
 
-before constructing output 1. The KIP-20 hash includes the value `B` and
-excludes the binding itself. Changing `B` or the outpoint of input 1 changes
-`D` while leaving the address intact.
+before constructing output 1. Changing `B` or the outpoint of input 1
+changes `D` while leaving the address intact.
 
 Anyone who knows `R0` can submit a claim and choose the initial allocation
 between the account and controller. A controller MUST support every
@@ -378,18 +357,13 @@ of 0.01 KAS.
 
 #### Rotating hashed Schnorr or ECDSA keys
 
-For signers without WOTS+C or SLH-DSA support, a controller can keep the
-active Schnorr or ECDSA public key hidden between spends by rotating the
-public-key commitment defined in [KCC-2](kcc-0002.md) Section 2.2.
-
-| Scheme | Public key `P` | Commitment `Hash(P)` |
-| --- | --- | --- |
-| `p2pkh-schnorr/v1` | 32-byte x-only Schnorr key | Unkeyed BLAKE3 over the 32 bytes |
-| `p2pkh-ecdsa/v1` | 33-byte compressed ECDSA key | Unkeyed BLAKE3 over the 33 bytes |
+For signers without WOTS+C or SLH-DSA support, a controller can use
+`p2pkh-schnorr/v1` or `p2pkh-ecdsa/v1` and rotate the public-key
+commitment `Hash(P)` on each spend.
 
 1. **Initialization.** The initial controller script `R0` contains
    `Hash(P0)`. Opening reveals `R0` while keeping `P0` hidden. The permanent
-   slot is `s = H(R0)`, using the P2SH BLAKE2b commitment.
+   slot remains `s = H(R0)`.
 2. **Payment and rotation.** The wallet derives a fresh key pair and verifies
    that the successor controller commits to `Hash(P1)`. The signature under
    `P0` covers the transaction, including the successor output. The
@@ -412,14 +386,16 @@ public key from which they can be derived.
 
 A wallet can reconstruct candidate addresses from its seed and the
 deployment and controller parameters. For each slot it can look up coins by
-script public key, the account by `(C,s)` and the controller by `D`. To find
-a free range, find the greatest lower endpoint `a <= s` and check `s <= b`.
+script public key, the account by `(C,s)` and the controller by `D`.
+
+Indexers are expected to support searches for the live `Free(a,b)`
+UTXO in registry `C` for which `a <= s <= b`, if one exists. Indexer
+support for this lookup is outside the scope of this KCC.
 
 A deployment MUST make the state needed to reconstruct live programs
 available to indexers. For example, an indexer can start at genesis, derive
 each split from `claim`, read the new controller ID from `advance` and
-retain the controller state published by the policy. A pruned snapshot of
-P2SH commitments alone does not reveal the preimages.
+retain the controller state published by the policy.
 
 Before signing, a wallet MUST verify the matching programs, IDs and outpoints
 against a trusted or independently validated live UTXO view. Missing or
@@ -445,7 +421,7 @@ and the split using only the transaction and its spent UTXOs.
 
 `Free` identifies the sponsor by reconstructing `Receive(C,s)`, while
 `Receive` authenticates `Free(a,b)`. A deployment can avoid a circular
-dependency by embedding the KCC-1 template hash of `Free` in `Receive`.
+dependency by embedding the template hash of `Free` in `Receive`.
 The `Free` program stores the portions of the receive template on either
 side of that hash. During a claim it computes the hash from its own
 authenticated template and inserts it when reconstructing `Receive(C,s)`.
@@ -462,7 +438,7 @@ $$
 At genesis the ranges partition the namespace. A claim replaces one range
 with a disjoint partition of the same slots into the claimed account and
 the remaining ranges. Each account transition replaces one account with
-exactly one account for the same slot. By KIP-20 lineage validation, no
+exactly one account for the same slot. By lineage validation, no
 other transaction can add outputs to this registry under the assumptions
 below.
 
@@ -490,8 +466,8 @@ independent of registry size.
 Existing senders can pay ordinary P2SH addresses. Spending and discovery
 require KAA support. KAA introduces no consensus changes.
 
-The `covenant-id/v1` scheme of KCC-2 checks participation
-by a lineage. Every account and free range in this registry shares `C`.
+Every account and free range in the registry shares `C`, so
+`covenant-id/v1` alone cannot identify an account.
 Likewise, a coin at the receive script can participate in an unsigned
 opening. Neither check alone proves the approval of a particular account.
 An application such as [KCC-20](kcc-0020.md) needs an account-aware check
@@ -528,10 +504,6 @@ D = a4c0ba320c5457d756842b47f434f7f20e431b489f6415b9b302f8689315daa0
 | `Account(s,D)` | `b8a12429347354281aea43776b3334db3b2782e17da1e8401c7301011a79bb9b` |
 | `Free(0,s-1)` | `1a879ed71cd6fd961a91534f7d952a613f2a53544d84d876c6f36b9dba9e5d7e` |
 | `Free(s+1,M)` | `fbb053ae908bfc37afdfb39b6cc43e725177e82cc57ad0f43551f0d0488479f8` |
-
-Dispatch tags use the first four bytes of KCC-1's unkeyed BLAKE3 hash of
-the function signature. The argument column excludes the tag and final
-redeem-script push.
 
 | Call | Tag | Pushed arguments |
 | --- | --- | --- |
