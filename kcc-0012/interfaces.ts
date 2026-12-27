@@ -40,7 +40,8 @@ export const SIGHASH = {
   SINGLE_ANYONECANPAY: 132,
 } as const;
 
-export type SignatureType = "schnorr" | "ecdsa";
+/** schnorr, ecdsa, or a type that another party defines, such as com.example_wots (Section 6.6). */
+export type SignatureType = "schnorr" | "ecdsa" | `${string}.${string}_${string}`;
 
 /** Shape of the JSON that a SerializedTransaction string decodes to. */
 export interface SerializedUtxoEntry {

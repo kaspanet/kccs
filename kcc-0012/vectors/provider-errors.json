@@ -128,6 +128,10 @@
       "code": -32000
     },
     {
+      "condition": "a signature that would exceed the number of different messages that the key can sign safely",
+      "code": -32000
+    },
+    {
       "condition": "kaspa_sendTransaction submitted the transaction but did not learn the outcome; data.submitted holds its identifier",
       "code": "4900 when disconnected, -32603 otherwise"
     },
