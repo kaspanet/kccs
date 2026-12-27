@@ -1,0 +1,28 @@
+# Generator of the conformance vectors for the KCC "Deployed Purpose 45
+# Multisig Layout". Copyright and related rights waived via CC0.
+#
+# Every value comes from rusty-kaspa v2.1.0, pinned by commit: its wallet
+# imports each group, and its own functions derive every key, script and
+# address. Run with `cargo run --release > conformance.json`.
+
+[package]
+name = "kcc-multisig-vectors"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "CC0-1.0"
+
+# A tool, not part of any workspace.
+[workspace]
+
+[dependencies]
+kaspa-wallet-core = { git = "https://github.com/kaspanet/rusty-kaspa", rev = "01b532e8b553523216471682649693af92f0fd16" }
+kaspa-wallet-keys = { git = "https://github.com/kaspanet/rusty-kaspa", rev = "01b532e8b553523216471682649693af92f0fd16" }
+kaspa-bip32 = { git = "https://github.com/kaspanet/rusty-kaspa", rev = "01b532e8b553523216471682649693af92f0fd16" }
+kaspa-addresses = { git = "https://github.com/kaspanet/rusty-kaspa", rev = "01b532e8b553523216471682649693af92f0fd16" }
+kaspa-consensus-core = { git = "https://github.com/kaspanet/rusty-kaspa", rev = "01b532e8b553523216471682649693af92f0fd16" }
+kaspa-txscript = { git = "https://github.com/kaspanet/rusty-kaspa", rev = "01b532e8b553523216471682649693af92f0fd16" }
+secp256k1 = "0.29"
+bs58 = { version = "0.5", features = ["check"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+serde_json = "1"

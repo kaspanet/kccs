@@ -16,3 +16,4 @@ The KCC format, lifecycle, and finalization criteria are defined in [KCC-0](kcc-
 | [12](kcc-0012.md) | Standards Track, Interface | Browser Wallet Provider API and Discovery | Alexander Säfström, Romain Billot, aspect, KaffinPX, mattoo, ShawnPearce | Draft |
 | [20](kcc-0020.md) | Standards Track, Application | Fungible Token Covenant Specification | Sivan Helfer, Michael Sutton, Ori Newman, Romain Billot | Final |
 | [23](kcc-0023.md) | Standards Track / Application | MJ: Metadata JSON | Sivan Helfer | Draft |
+| [?](kcc-XXXX.md) | Informational | Deployed Purpose 45 Multisig Layout | InKasWeRust | Draft |
