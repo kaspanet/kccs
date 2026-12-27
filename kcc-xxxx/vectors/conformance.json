@@ -1,0 +1,934 @@
+{
+  "parameters": {
+    "r_max": 100000000,
+    "f_max": 1000000,
+    "max_funding_inputs": 16
+  },
+  "templates": {
+    "prefix": "",
+    "suffixes": {
+      "Free": "6a01f0",
+      "Account": "6a01a0",
+      "Receive": "6a01c0"
+    }
+  },
+  "script_version": 0,
+  "registry_genesis": {
+    "txid": "0000000000000000000000000000000000000000000000000000000000000000",
+    "index": 0,
+    "output_index": 0,
+    "program": "initial",
+    "C": "d75115b3711a16307a2565ecefa67dd79cef579794578328bffd0c0b6054856c",
+    "value": 100000000
+  },
+  "controller_genesis": {
+    "txid": "1111111111111111111111111111111111111111111111111111111111111111",
+    "index": 7,
+    "output_index": 0,
+    "redeem_script": "51",
+    "s": "ce57216285125006ec18197bd8184221cefa559bb0798410d99a5bba5b07cd1d",
+    "script_public_key": "aa20ce57216285125006ec18197bd8184221cefa559bb0798410d99a5bba5b07cd1d87",
+    "D": "a4c0ba320c5457d756842b47f434f7f20e431b489f6415b9b302f8689315daa0",
+    "value": 100000000
+  },
+  "programs": {
+    "initial": {
+      "template": "Free",
+      "fields": [
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      ],
+      "redeem_script": "20000000000000000000000000000000000000000000000000000000000000000020ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff6a01f0",
+      "script_public_key": "aa203fcd9d9e946edcce7b2ba7b989c099d9dfd811e760a6bc311ecf729f7c85d6e687"
+    },
+    "receive": {
+      "template": "Receive",
+      "fields": [
+        "d75115b3711a16307a2565ecefa67dd79cef579794578328bffd0c0b6054856c",
+        "ce57216285125006ec18197bd8184221cefa559bb0798410d99a5bba5b07cd1d"
+      ],
+      "redeem_script": "20d75115b3711a16307a2565ecefa67dd79cef579794578328bffd0c0b6054856c20ce57216285125006ec18197bd8184221cefa559bb0798410d99a5bba5b07cd1d6a01c0",
+      "script_public_key": "aa207821a70ccfec88bf66d691cba44d9b60925dbbca4bd666993d831e1d94ad462187"
+    },
+    "account": {
+      "template": "Account",
+      "fields": [
+        "ce57216285125006ec18197bd8184221cefa559bb0798410d99a5bba5b07cd1d",
+        "a4c0ba320c5457d756842b47f434f7f20e431b489f6415b9b302f8689315daa0"
+      ],
+      "redeem_script": "20ce57216285125006ec18197bd8184221cefa559bb0798410d99a5bba5b07cd1d20a4c0ba320c5457d756842b47f434f7f20e431b489f6415b9b302f8689315daa06a01a0",
+      "script_public_key": "aa20b8a12429347354281aea43776b3334db3b2782e17da1e8401c7301011a79bb9b87"
+    },
+    "left": {
+      "template": "Free",
+      "fields": [
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "ce57216285125006ec18197bd8184221cefa559bb0798410d99a5bba5b07cd1c"
+      ],
+      "redeem_script": "20000000000000000000000000000000000000000000000000000000000000000020ce57216285125006ec18197bd8184221cefa559bb0798410d99a5bba5b07cd1c6a01f0",
+      "script_public_key": "aa201a879ed71cd6fd961a91534f7d952a613f2a53544d84d876c6f36b9dba9e5d7e87"
+    },
+    "right": {
+      "template": "Free",
+      "fields": [
+        "ce57216285125006ec18197bd8184221cefa559bb0798410d99a5bba5b07cd1e",
+        "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      ],
+      "redeem_script": "20ce57216285125006ec18197bd8184221cefa559bb0798410d99a5bba5b07cd1e20ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff6a01f0",
+      "script_public_key": "aa20fbb053ae908bfc37afdfb39b6cc43e725177e82cc57ad0f43551f0d0488479f887"
+    }
+  },
+  "invocations": [
+    {
+      "signature": "claim(byte[])",
+      "tag": "166f79b2",
+      "arguments": [
+        "51"
+      ],
+      "push_arguments": "0151",
+      "program": "initial"
+    },
+    {
+      "signature": "fund(byte[32],byte[32])",
+      "tag": "7ae03000",
+      "arguments": [
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      ],
+      "push_arguments": "20000000000000000000000000000000000000000000000000000000000000000020ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "program": "receive"
+    },
+    {
+      "signature": "spend(int,byte[32])",
+      "tag": "c1aadbe2",
+      "arguments": [
+        "01",
+        "a4c0ba320c5457d756842b47f434f7f20e431b489f6415b9b302f8689315daa0"
+      ],
+      "push_arguments": "5120a4c0ba320c5457d756842b47f434f7f20e431b489f6415b9b302f8689315daa0",
+      "program": "receive"
+    },
+    {
+      "signature": "advance(int,byte[32])",
+      "tag": "2a303ff5",
+      "arguments": [
+        "02",
+        "a4c0ba320c5457d756842b47f434f7f20e431b489f6415b9b302f8689315daa0"
+      ],
+      "push_arguments": "5220a4c0ba320c5457d756842b47f434f7f20e431b489f6415b9b302f8689315daa0",
+      "program": "account"
+    },
+    {
+      "signature": "authorize(int,bool,byte[])",
+      "tag": "2fd094d6",
+      "arguments": [
+        "01",
+        "",
+        "abcd"
+      ],
+      "push_arguments": "510002abcd",
+      "program": "controller"
+    }
+  ],
+  "splits": [
+    {
+      "a": "20",
+      "b": "50",
+      "s": "30",
+      "residuals": [
+        [
+          "20",
+          "29"
+        ],
+        [
+          "31",
+          "50"
+        ]
+      ]
+    },
+    {
+      "a": "20",
+      "b": "50",
+      "s": "20",
+      "residuals": [
+        [
+          "21",
+          "50"
+        ]
+      ]
+    },
+    {
+      "a": "20",
+      "b": "50",
+      "s": "50",
+      "residuals": [
+        [
+          "20",
+          "49"
+        ]
+      ]
+    },
+    {
+      "a": "30",
+      "b": "30",
+      "s": "30",
+      "residuals": []
+    },
+    {
+      "a": "20",
+      "b": "50",
+      "s": "19",
+      "residuals": null
+    },
+    {
+      "a": "20",
+      "b": "50",
+      "s": "51",
+      "residuals": null
+    },
+    {
+      "a": "50",
+      "b": "20",
+      "s": "30",
+      "residuals": null
+    },
+    {
+      "a": "0",
+      "b": "1",
+      "s": "0",
+      "residuals": [
+        [
+          "1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "a": "115792089237316195423570985008687907853269984665640564039457584007913129639934",
+      "b": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "s": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "residuals": [
+        [
+          "115792089237316195423570985008687907853269984665640564039457584007913129639934",
+          "115792089237316195423570985008687907853269984665640564039457584007913129639934"
+        ]
+      ]
+    },
+    {
+      "a": "254",
+      "b": "257",
+      "s": "255",
+      "residuals": [
+        [
+          "254",
+          "254"
+        ],
+        [
+          "256",
+          "257"
+        ]
+      ]
+    },
+    {
+      "a": "254",
+      "b": "257",
+      "s": "256",
+      "residuals": [
+        [
+          "254",
+          "255"
+        ],
+        [
+          "257",
+          "257"
+        ]
+      ]
+    }
+  ],
+  "funding": [
+    {
+      "id": "two-deposits",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 0,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 9799000000,
+      "fee": 1000000,
+      "accepted": true
+    },
+    {
+      "id": "fee-over",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 0,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 9798999999,
+      "fee": 1000001,
+      "accepted": false
+    },
+    {
+      "id": "single-deposit",
+      "deposits": [
+        10000000000
+      ],
+      "sponsor": 0,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 9799000000,
+      "fee": 1000000,
+      "accepted": true
+    },
+    {
+      "id": "sponsored-fee",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 3000000,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 9799000000,
+      "fee": 4000000,
+      "accepted": true
+    },
+    {
+      "id": "sponsored-fee-over",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 3000000,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 9798999999,
+      "fee": 4000001,
+      "accepted": false
+    },
+    {
+      "id": "sponsor-change",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 100000000,
+      "change": 97000000,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 9799000000,
+      "fee": 4000000,
+      "accepted": true
+    },
+    {
+      "id": "sponsor-change-fee-over",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 100000000,
+      "change": 97000000,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 9798999999,
+      "fee": 4000001,
+      "accepted": false
+    },
+    {
+      "id": "full-change",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 100000000,
+      "change": 100000000,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 9799000000,
+      "fee": 1000000,
+      "accepted": true
+    },
+    {
+      "id": "excess-change",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 100000000,
+      "change": 100000001,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 9799000000,
+      "fee": 999999,
+      "accepted": false
+    },
+    {
+      "id": "sponsor-only-change",
+      "deposits": [],
+      "sponsor": 100000000,
+      "change": 97000000,
+      "consumed_range": 1000000000,
+      "residual_ranges": [
+        100000000,
+        100000000
+      ],
+      "controller": 100000000,
+      "account": 699000000,
+      "fee": 4000000,
+      "accepted": true
+    },
+    {
+      "id": "reserve-over",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 0,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000001
+      ],
+      "controller": 100000000,
+      "account": 9798999999,
+      "fee": 1000000,
+      "accepted": false
+    },
+    {
+      "id": "endpoint",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 0,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        100000000
+      ],
+      "controller": 50000000,
+      "account": 9949000000,
+      "fee": 1000000,
+      "accepted": true
+    },
+    {
+      "id": "singleton",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 0,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [],
+      "controller": 100000000,
+      "account": 9999000000,
+      "fee": 1000000,
+      "accepted": true
+    },
+    {
+      "id": "surplus",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 0,
+      "change": 0,
+      "consumed_range": 1000000000,
+      "residual_ranges": [
+        100000000,
+        100000000
+      ],
+      "controller": 100000000,
+      "account": 10699000000,
+      "fee": 1000000,
+      "accepted": true
+    },
+    {
+      "id": "sponsor-only",
+      "deposits": [],
+      "sponsor": 3000000,
+      "change": 0,
+      "consumed_range": 1000000000,
+      "residual_ranges": [
+        100000000,
+        100000000
+      ],
+      "controller": 100000000,
+      "account": 699000000,
+      "fee": 4000000,
+      "accepted": true
+    },
+    {
+      "id": "sponsor-only-over",
+      "deposits": [],
+      "sponsor": 3000000,
+      "change": 0,
+      "consumed_range": 1000000000,
+      "residual_ranges": [
+        100000000,
+        100000000
+      ],
+      "controller": 100000000,
+      "account": 698999999,
+      "fee": 4000001,
+      "accepted": false
+    },
+    {
+      "id": "small-account",
+      "deposits": [
+        100000000,
+        150000000
+      ],
+      "sponsor": 0,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 49000000,
+      "fee": 1000000,
+      "accepted": true
+    }
+  ],
+  "claim_checks": {
+    "base": {
+      "funding_inputs": [
+        "fund",
+        "fund"
+      ],
+      "range_live": true,
+      "controller_authorizer": 1,
+      "account_authorizer": 0,
+      "controller_hash_matches": true,
+      "residuals_match": true,
+      "output_count": 4,
+      "change_bound": false
+    },
+    "cases": [
+      {
+        "id": "open",
+        "changes": {},
+        "accepted": true
+      },
+      {
+        "id": "spent-range",
+        "changes": {
+          "range_live": false
+        },
+        "accepted": false
+      },
+      {
+        "id": "sponsor-no-change",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "fund",
+            "sponsor"
+          ]
+        },
+        "accepted": true
+      },
+      {
+        "id": "sponsor-change",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "fund",
+            "sponsor"
+          ],
+          "output_count": 5
+        },
+        "accepted": true
+      },
+      {
+        "id": "fully-sponsored-change",
+        "changes": {
+          "funding_inputs": [
+            "sponsor"
+          ],
+          "output_count": 5
+        },
+        "accepted": true
+      },
+      {
+        "id": "two-sponsors",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "sponsor",
+            "sponsor"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "bound-change",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "fund",
+            "sponsor"
+          ],
+          "output_count": 5,
+          "change_bound": true
+        },
+        "accepted": false
+      },
+      {
+        "id": "two-changes",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "fund",
+            "sponsor"
+          ],
+          "output_count": 6
+        },
+        "accepted": false
+      },
+      {
+        "id": "interleaved-sponsor",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "sponsor",
+            "fund"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "fully-sponsored",
+        "changes": {
+          "funding_inputs": [
+            "sponsor"
+          ]
+        },
+        "accepted": true
+      },
+      {
+        "id": "sponsor-as-leader",
+        "changes": {
+          "funding_inputs": [
+            "sponsor",
+            "fund"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "wrong-entrypoint",
+        "changes": {
+          "funding_inputs": [
+            "spend",
+            "fund"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "different-slot",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "other-slot"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "different-bounds",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "other-bounds"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "bound-deposit",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "bound"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "no-funding",
+        "changes": {
+          "funding_inputs": []
+        },
+        "accepted": false
+      },
+      {
+        "id": "at-input-limit",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund"
+          ]
+        },
+        "accepted": true
+      },
+      {
+        "id": "at-limit-with-sponsor",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "sponsor"
+          ],
+          "output_count": 5
+        },
+        "accepted": true
+      },
+      {
+        "id": "over-input-limit",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "second-authorizer",
+        "changes": {
+          "controller_authorizer": 2
+        },
+        "accepted": false
+      },
+      {
+        "id": "wrong-genesis",
+        "changes": {
+          "controller_authorizer": 0
+        },
+        "accepted": false
+      },
+      {
+        "id": "unbound-account",
+        "changes": {
+          "account_authorizer": null
+        },
+        "accepted": false
+      },
+      {
+        "id": "wrong-controller",
+        "changes": {
+          "controller_hash_matches": false
+        },
+        "accepted": false
+      },
+      {
+        "id": "wrong-split",
+        "changes": {
+          "residuals_match": false
+        },
+        "accepted": false
+      },
+      {
+        "id": "change-without-sponsor",
+        "changes": {
+          "output_count": 5
+        },
+        "accepted": false
+      }
+    ]
+  },
+  "spend_checks": {
+    "base": {
+      "account_id": "C",
+      "account_slot": "s",
+      "controller_id": "D",
+      "approved_input": 1,
+      "replacement": false,
+      "authorized": true,
+      "account_successors": 1,
+      "next_slot": "s",
+      "next_id": "D",
+      "controller_successors": 1
+    },
+    "cases": [
+      {
+        "id": "rotate",
+        "changes": {},
+        "accepted": true
+      },
+      {
+        "id": "wrong-registry",
+        "changes": {
+          "account_id": "C2"
+        },
+        "accepted": false
+      },
+      {
+        "id": "wrong-slot",
+        "changes": {
+          "account_slot": "s2"
+        },
+        "accepted": false
+      },
+      {
+        "id": "wrong-lineage",
+        "changes": {
+          "controller_id": "D2"
+        },
+        "accepted": false
+      },
+      {
+        "id": "wrong-input",
+        "changes": {
+          "approved_input": 0
+        },
+        "accepted": false
+      },
+      {
+        "id": "no-approval",
+        "changes": {
+          "authorized": false
+        },
+        "accepted": false
+      },
+      {
+        "id": "close",
+        "changes": {
+          "account_successors": 0
+        },
+        "accepted": false
+      },
+      {
+        "id": "duplicate",
+        "changes": {
+          "account_successors": 2
+        },
+        "accepted": false
+      },
+      {
+        "id": "move-slot",
+        "changes": {
+          "next_slot": "s2"
+        },
+        "accepted": false
+      },
+      {
+        "id": "fork-controller",
+        "changes": {
+          "controller_successors": 2
+        },
+        "accepted": false
+      },
+      {
+        "id": "silent-replacement",
+        "changes": {
+          "next_id": "D2"
+        },
+        "accepted": false
+      },
+      {
+        "id": "replace",
+        "changes": {
+          "replacement": true,
+          "next_id": "D2",
+          "controller_successors": 0
+        },
+        "accepted": true
+      }
+    ]
+  }
+}
