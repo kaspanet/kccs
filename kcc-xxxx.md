@@ -2,7 +2,7 @@
 KCC: ?
 Title: Kaspa Account Abstraction (KAA)
 Description: KAA lets a wallet receive payments at a permanent address and change how it authorizes spending.
-Authors: Ori Newman (@someone235)
+Authors: Hans Moog (@hus_qy), Ori Newman (@someone235), Michael Sutton (@michaelsutton) <msutton@cs.huji.ac.il>
 Status: Draft
 Type: Standards Track
 Category: Application
