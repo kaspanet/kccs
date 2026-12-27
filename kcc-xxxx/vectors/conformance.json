@@ -1,10 +1,8 @@
 {
   "parameters": {
-    "range_reserve": 100000000,
-    "account_minimum": 100000000,
-    "controller_reserve": 100000000,
-    "fee_cap": 1000000,
-    "payment": 10000000000
+    "r_max": 100000000,
+    "f_max": 1000000,
+    "max_funding_inputs": 16
   },
   "templates": {
     "prefix": "",
@@ -20,7 +18,8 @@
     "index": 0,
     "output_index": 0,
     "program": "initial",
-    "C": "d75115b3711a16307a2565ecefa67dd79cef579794578328bffd0c0b6054856c"
+    "C": "d75115b3711a16307a2565ecefa67dd79cef579794578328bffd0c0b6054856c",
+    "value": 100000000
   },
   "controller_genesis": {
     "txid": "1111111111111111111111111111111111111111111111111111111111111111",
@@ -29,7 +28,8 @@
     "redeem_script": "51",
     "s": "ce57216285125006ec18197bd8184221cefa559bb0798410d99a5bba5b07cd1d",
     "script_public_key": "aa20ce57216285125006ec18197bd8184221cefa559bb0798410d99a5bba5b07cd1d87",
-    "D": "a4c0ba320c5457d756842b47f434f7f20e431b489f6415b9b302f8689315daa0"
+    "D": "a4c0ba320c5457d756842b47f434f7f20e431b489f6415b9b302f8689315daa0",
+    "value": 100000000
   },
   "programs": {
     "initial": {
@@ -247,57 +247,311 @@
   ],
   "funding": [
     {
-      "k": 2,
+      "id": "two-deposits",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
       "sponsor": 0,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
       "account": 9799000000,
       "fee": 1000000,
       "accepted": true
     },
     {
-      "k": 2,
+      "id": "fee-over",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
       "sponsor": 0,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
       "account": 9798999999,
       "fee": 1000001,
       "accepted": false
     },
     {
-      "k": 2,
+      "id": "single-deposit",
+      "deposits": [
+        10000000000
+      ],
+      "sponsor": 0,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 9799000000,
+      "fee": 1000000,
+      "accepted": true
+    },
+    {
+      "id": "sponsored-fee",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
       "sponsor": 3000000,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
       "account": 9799000000,
       "fee": 4000000,
       "accepted": true
     },
     {
-      "k": 2,
+      "id": "sponsored-fee-over",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
       "sponsor": 3000000,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
       "account": 9798999999,
       "fee": 4000001,
       "accepted": false
     },
     {
-      "k": 1,
-      "sponsor": 0,
-      "account": 9899000000,
+      "id": "sponsor-change",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 100000000,
+      "change": 97000000,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 9799000000,
+      "fee": 4000000,
+      "accepted": true
+    },
+    {
+      "id": "sponsor-change-fee-over",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 100000000,
+      "change": 97000000,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 9798999999,
+      "fee": 4000001,
+      "accepted": false
+    },
+    {
+      "id": "full-change",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 100000000,
+      "change": 100000000,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 9799000000,
       "fee": 1000000,
       "accepted": true
     },
     {
-      "k": 0,
+      "id": "excess-change",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 100000000,
+      "change": 100000001,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 9799000000,
+      "fee": 999999,
+      "accepted": false
+    },
+    {
+      "id": "sponsor-only-change",
+      "deposits": [],
+      "sponsor": 100000000,
+      "change": 97000000,
+      "consumed_range": 1000000000,
+      "residual_ranges": [
+        100000000,
+        100000000
+      ],
+      "controller": 100000000,
+      "account": 699000000,
+      "fee": 4000000,
+      "accepted": true
+    },
+    {
+      "id": "reserve-over",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
       "sponsor": 0,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000001
+      ],
+      "controller": 100000000,
+      "account": 9798999999,
+      "fee": 1000000,
+      "accepted": false
+    },
+    {
+      "id": "endpoint",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 0,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        100000000
+      ],
+      "controller": 50000000,
+      "account": 9949000000,
+      "fee": 1000000,
+      "accepted": true
+    },
+    {
+      "id": "singleton",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 0,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [],
+      "controller": 100000000,
       "account": 9999000000,
+      "fee": 1000000,
+      "accepted": true
+    },
+    {
+      "id": "surplus",
+      "deposits": [
+        6000000000,
+        4000000000
+      ],
+      "sponsor": 0,
+      "change": 0,
+      "consumed_range": 1000000000,
+      "residual_ranges": [
+        100000000,
+        100000000
+      ],
+      "controller": 100000000,
+      "account": 10699000000,
+      "fee": 1000000,
+      "accepted": true
+    },
+    {
+      "id": "sponsor-only",
+      "deposits": [],
+      "sponsor": 3000000,
+      "change": 0,
+      "consumed_range": 1000000000,
+      "residual_ranges": [
+        100000000,
+        100000000
+      ],
+      "controller": 100000000,
+      "account": 699000000,
+      "fee": 4000000,
+      "accepted": true
+    },
+    {
+      "id": "sponsor-only-over",
+      "deposits": [],
+      "sponsor": 3000000,
+      "change": 0,
+      "consumed_range": 1000000000,
+      "residual_ranges": [
+        100000000,
+        100000000
+      ],
+      "controller": 100000000,
+      "account": 698999999,
+      "fee": 4000001,
+      "accepted": false
+    },
+    {
+      "id": "small-account",
+      "deposits": [
+        100000000,
+        150000000
+      ],
+      "sponsor": 0,
+      "change": 0,
+      "consumed_range": 100000000,
+      "residual_ranges": [
+        75000000,
+        125000000
+      ],
+      "controller": 100000000,
+      "account": 49000000,
       "fee": 1000000,
       "accepted": true
     }
   ],
   "claim_checks": {
     "base": {
+      "funding_inputs": [
+        "fund",
+        "fund"
+      ],
       "range_live": true,
-      "fund_input": 1,
       "controller_authorizer": 1,
       "account_authorizer": 0,
       "controller_hash_matches": true,
       "residuals_match": true,
-      "output_count": 4
+      "output_count": 4,
+      "change_bound": false
     },
     "cases": [
       {
@@ -313,9 +567,230 @@
         "accepted": false
       },
       {
-        "id": "second-deposit",
+        "id": "sponsor-no-change",
         "changes": {
-          "fund_input": 2
+          "funding_inputs": [
+            "fund",
+            "fund",
+            "sponsor"
+          ]
+        },
+        "accepted": true
+      },
+      {
+        "id": "sponsor-change",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "fund",
+            "sponsor"
+          ],
+          "output_count": 5
+        },
+        "accepted": true
+      },
+      {
+        "id": "fully-sponsored-change",
+        "changes": {
+          "funding_inputs": [
+            "sponsor"
+          ],
+          "output_count": 5
+        },
+        "accepted": true
+      },
+      {
+        "id": "two-sponsors",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "sponsor",
+            "sponsor"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "bound-change",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "fund",
+            "sponsor"
+          ],
+          "output_count": 5,
+          "change_bound": true
+        },
+        "accepted": false
+      },
+      {
+        "id": "two-changes",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "fund",
+            "sponsor"
+          ],
+          "output_count": 6
+        },
+        "accepted": false
+      },
+      {
+        "id": "interleaved-sponsor",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "sponsor",
+            "fund"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "fully-sponsored",
+        "changes": {
+          "funding_inputs": [
+            "sponsor"
+          ]
+        },
+        "accepted": true
+      },
+      {
+        "id": "sponsor-as-leader",
+        "changes": {
+          "funding_inputs": [
+            "sponsor",
+            "fund"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "wrong-entrypoint",
+        "changes": {
+          "funding_inputs": [
+            "spend",
+            "fund"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "different-slot",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "other-slot"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "different-bounds",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "other-bounds"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "bound-deposit",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "bound"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "no-funding",
+        "changes": {
+          "funding_inputs": []
+        },
+        "accepted": false
+      },
+      {
+        "id": "at-input-limit",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund"
+          ]
+        },
+        "accepted": true
+      },
+      {
+        "id": "at-limit-with-sponsor",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "sponsor"
+          ],
+          "output_count": 5
+        },
+        "accepted": true
+      },
+      {
+        "id": "over-input-limit",
+        "changes": {
+          "funding_inputs": [
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund",
+            "fund"
+          ]
+        },
+        "accepted": false
+      },
+      {
+        "id": "second-authorizer",
+        "changes": {
+          "controller_authorizer": 2
         },
         "accepted": false
       },
@@ -348,7 +823,7 @@
         "accepted": false
       },
       {
-        "id": "extra-output",
+        "id": "change-without-sponsor",
         "changes": {
           "output_count": 5
         },

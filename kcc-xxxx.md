@@ -18,6 +18,9 @@ Requires: KCC-1, KIP-17, KIP-20
   - [2. Registry genesis](#2-registry-genesis)
   - [3. Receiving payments](#3-receiving-payments)
   - [4. Opening an account](#4-opening-an-account)
+    - [Range checks](#range-checks)
+    - [Funding from one or more deposits](#funding-from-one-or-more-deposits)
+    - [Value limits and sponsorship](#value-limits-and-sponsorship)
   - [5. Spending and changing policy](#5-spending-and-changing-policy)
     - [Rotating hashed Schnorr or ECDSA keys](#rotating-hashed-schnorr-or-ecdsa-keys)
   - [6. Discovery and recovery](#6-discovery-and-recovery)
@@ -31,7 +34,7 @@ Requires: KCC-1, KIP-17, KIP-20
 
 Kaspa Account Abstraction (KAA) separates a permanent receiving address from
 the policy that authorizes spending. A wallet can derive the address offline,
-receive payments and use one of them to open the account. Each free-range
+receive payments and combine them to open the account. Each free-range
 UTXO in a shared covenant represents an interval of available identifiers.
 Opening consumes the range containing the identifier, so the same account can
 open only once. A single transaction can then rotate the signing key or
@@ -81,11 +84,19 @@ and parameters for as long as it uses addresses from that deployment.
 
 A deployment MUST publish the network, registry genesis transaction and
 authorizing input, the exact KCC-1 template prefix and suffix for each of
-`Free`, `Account` and `Receive`, and four parameters. The range reserve `r`,
-minimum account balance `m` and initial controller balance `d` MUST be
-positive. The maximum opening fee contribution `f_max` MUST be nonnegative.
-The applicable scripts MUST enforce these parameters. In particular, the
-receive program commits to the fee cap before the first payment.
+`Free`, `Account` and `Receive`, and the following three parameters.
+
+| Parameter | Meaning | Allowed values |
+| --- | --- | --- |
+| `r_max` | Maximum net increase in the value held by free ranges per claim | Nonnegative |
+| `f_max` | Maximum opening fee contribution from all deposits combined | Nonnegative |
+| `max_funding_inputs` | Maximum number of deposits per opening, excluding the sponsor | Positive integer |
+
+The RECOMMENDED initial value of `max_funding_inputs` is 16. The programs
+MUST enforce the limits in Section 4. Wallets MAY select any consensus-valid
+output values consistent with those limits and the controller policy.
+KAA imposes no fixed range value, minimum account balance or fixed
+controller balance.
 
 Each template has two `byte[32]` state fields in the order shown in the
 table. The three sets of possible programs MUST be disjoint. Given fields
@@ -115,11 +126,13 @@ state encoding. KAA does not prescribe a signature scheme.
 | Controller | `authorize(int,bool,byte[])` | Account input index `i`, replacement flag, `proof` |
 
 Every supplied index MUST select an existing input or output of the specified
-kind. All checks refer to the actual transaction and spent UTXOs. Each
-continuation check MUST verify the complete script public key, Covenant ID
-and authorizing input. Continuation counts are local to the authorizing
-input, using the KIP-20 authorized-output context. Even when several accounts
-under `C` participate, each validates its own transition independently.
+kind. All checks refer to the actual transaction and spent UTXOs. When
+checking another input's invocation, a program MUST verify the canonical
+KCC-1 invocation, including its dispatch tag, against that input's actual
+signature script. Each continuation check MUST verify the complete script
+public key, Covenant ID and authorizing input. Continuation counts are local
+to the authorizing input, using the KIP-20 authorized-output context. Even
+when several accounts under `C` participate, each validates its own transition.
 There is no shared transition under KCC-1 Section 3.8.1.
 
 ### 2. Registry genesis
@@ -130,11 +143,12 @@ encoded as 32 bytes, most significant byte first. Comparisons MUST use all
 compare the bytes lexicographically, treating each byte as unsigned.
 
 Before using a registry, a wallet MUST verify that the complete KIP-20
-genesis group for its nonzero ID `C` consists of `Free` outputs of value
-`r` whose intervals partition `[0,M]` exactly. It MUST verify the scripts
-and recompute `C` from the authorizing outpoint and the ordered group.
-A single `Free(0,M)` suffices. A deployment MAY start with several
-disjoint ranges to allow concurrent claims from the outset.
+genesis group for its nonzero ID `C` consists of `Free` outputs whose
+intervals partition `[0,M]` exactly. It MUST verify the scripts and
+recompute `C` from the authorizing outpoint and the ordered group using
+the actual value of each output. A single `Free(0,M)` suffices. A deployment
+MAY start with several disjoint ranges to allow concurrent claims from the
+outset.
 
 Free ranges and accounts MUST obtain `C` from their own spent UTXO.
 This allows the genesis scripts to be constructed before `C` is known.
@@ -163,45 +177,71 @@ before or after opening.
 
 ### 4. Opening an account
 
-The wallet finds the live `Free(a,b)` containing `s`. Opening consumes that
-range and a funding UTXO. The following layout applies even when someone
-other than the owner funds the claim.
+Opening consumes the live `Free(a,b)` containing `s`, followed by `n`
+deposits and at most one external sponsor input. A deposit is an unbound
+coin at `P2SH(Receive(C,s))`. The sponsor can supplement the deposits or
+fund the entire opening. Neither case requires a signature from the
+initial controller.
+
+Let `k` be the number of nonempty residual ranges. A group with count
+zero occupies no positions in the transaction.
 
 | Position | Contents | Binding |
 | --- | --- | --- |
-| Input 0 | `Free(a,b)` of value `r` | `C` |
-| Input 1 | Funding UTXO of value `V`, typically a coin at the receiving address | Unbound |
-| Inputs 2 onward | Optional, independently authorized funding | As required by their own scripts |
-| Output 0 | `P2SH(R0)` of value `d` | Genesis of `D` from input 1 |
-| Output 1 | `Account(s,D)` of value `v >= m` | Continuation of `C` from input 0 |
-| Outputs 2 onward | Nonempty residual ranges, in ascending order, each of value `r` | Continuations of `C` from input 0 |
+| Input 0 | `Free(a,b)` of value `R` | `C` |
+| Inputs 1 through `n` | Deposits of total value `F` | Unbound |
+| Input `n+1` (optional) | Sponsor of value `E` | Unbound if input 1, otherwise as permitted by its script |
+| Output 0 | `P2SH(R0)` of value `B` | Genesis of `D` from input 1 |
+| Output 1 | `Account(s,D)` of value `A` | Continuation of `C` from input 0 |
+| Outputs 2 through `k+1` | Residual ranges in ascending order, of total value `R'` | Continuations of `C` from input 0 |
+| Output `k+2` (optional) | Sponsor change of value `X` | Unbound |
 
 #### Range checks
 
-`claim` MUST enforce the input positions and the complete output layout
-above. It MUST compute `s = H(R0)`, require `a <= s <= b` and produce exactly
-the following residual ranges, in order.
+`claim` MUST run at input 0 and require an unbound input 1. It MUST
+compute `s = H(R0)`, require `a <= s <= b` and enforce the following
+input layout using the spent UTXOs.
+
+1. Reconstruct the expected deposit script public key `P2SH(Receive(C,s))`.
+   The last input is the sponsor if and only if its script public key
+   differs from this value. A matching input always counts as a deposit.
+2. Set `n` to the number of inputs after input 0, less one if a sponsor
+   is present. Require `0 <= n <= max_funding_inputs`.
+3. If `n > 0`, require input 1 to have the expected deposit script public
+   key and invoke `fund(a,b)`. That input validates the remaining deposits.
+   If `n = 0`, input 1 is the sole sponsor and `F = 0`.
+
+`claim` MUST enforce the output layout above, including exactly the
+following residual ranges, in order.
 
 1. If `a < s`, produce `Free(a,s-1)`.
 2. If `s < b`, produce `Free(s+1,b)`.
 
 Implementations MUST test the inequalities before subtracting or adding.
-A singleton leaves no ranges. If there are `k` residual ranges, input 0
-MUST authorize exactly `1 + k` continuations and the transaction MUST have
-exactly `2 + k` outputs.
+A singleton leaves no ranges and `R' = 0`. Input 0 MUST authorize exactly
+`1 + k` continuations. The transaction MUST have exactly `2 + k` outputs
+unless it includes sponsor change, in which case it MUST have `3 + k`.
+
+If output `k+2` exists, `claim` MUST require a sponsor input, an unbound
+change output (`OpOutputAuthorizingInput(k+2) == -1`) and `X <= E`. The
+binding check excludes the change output from the controller genesis
+group. Set `E = 0` when there is no sponsor and `X = 0` when there is no
+change output.
 
 For example, claiming slot 30 in `[20,50]` leaves `[20,29]` and `[31,50]`.
 The account occupies the missing slot and names the controller created in
-the same transaction.
+the same transaction. This example includes sponsor change.
 
 ```mermaid
 flowchart TD
     F["Free(20,50)"] --> T["Claim 30"]
-    P["Funding coin"] --> T
+    P["Deposits"] --> T
+    S["Sponsor input"] --> T
     T --> D["Controller D"]
     T --> A["Account(30,D)"]
     T --> L["Free(20,29)"]
     T --> R["Free(31,50)"]
+    T --> X["Sponsor change"]
 ```
 
 The range MUST inspect output 0's binding directly, require authorizing
@@ -212,42 +252,86 @@ outputs from `OpAuthOutputCount`. The builder can compute
 D = covenant_id(input[1].previous_outpoint, [(0, output[0])])
 ```
 
-before constructing output 1. The KIP-20 hash excludes the binding itself.
-Changing the funding outpoint changes `D` while leaving the address intact.
+before constructing output 1. The KIP-20 hash includes the value `B` and
+excludes the binding itself. Changing `B` or the outpoint of input 1 changes
+`D` while leaving the address intact.
 
-#### Funding from a payment
+Anyone who knows `R0` can submit a claim and choose the initial allocation
+between the account and controller. A controller MUST support every
+consensus-valid initial balance unless `claim` enforces its balance
+restrictions at opening. A check performed only when spending the
+controller cannot prevent an unusable initial state.
 
-`fund` MUST run only at input 1. It MUST authenticate input 0 as
-`P2SH(Free(a,b))` under the coin's `C` and output 1 as
-`P2SH(Account(s,D))` under the same `C`, authorized by input 0, using the
-coin's own `s` and output 0's `D`. The authenticated range script enforces
-the rest of the layout. In particular, it binds the claimed slot to `R0`.
+#### Funding from one or more deposits
 
-The coin MUST enforce the following inequality using actual output values
-and checked arithmetic.
+Each deposit consumed by the opening MUST invoke `fund(a,b)`. The program
+MUST determine its role from its own input index and reject indices outside
+`1..max_funding_inputs` inclusive. These roles apply to unbound coins and
+are independent of the registry's Covenant ID.
+
+**Input 1 (leader).** The leader MUST authenticate input 0 as
+`P2SH(Free(a,b))` under its own `C`. It MUST authenticate output 1 as
+`P2SH(Account(s,D))` under the same `C`, authorized by input 0, using its
+own `s` and output 0's `D`. The range script binds the claimed slot to `R0`.
+
+The leader MUST derive `n` by comparing the last input's script public
+key with its own and applying the same rule as `claim`. It MUST check
+`1 <= n <= max_funding_inputs` before scanning inputs 1 through `n`.
+Each of these inputs MUST be unbound and match the leader's full script
+public key. The leader MUST compute `F` by summing their spent values
+exactly once, including its own. This excludes the sponsor and rejects
+any additional or misplaced sponsor input.
+
+**Later deposits (delegators).** Each delegator MUST verify that input 1
+is unbound, has the same script public key as the delegator and invokes
+`fund(a,b)` with the same endpoints. This guarantees that the leader
+counts the delegator's value. Only the leader scans the deposits, so
+the total number of input checks is linear.
+
+#### Value limits and sponsorship
+
+All amount checks MUST use actual input and output values and checked
+arithmetic. Sponsor change is excluded from `A`, `B` and `R'`. The range
+script MUST enforce the following limit on every claim.
 
 ```text
-v + d + k*r >= V + r - f_max
+R' - R <= r_max
 ```
 
-With additional inputs worth `E`, the total transaction fee can therefore
-reach `f_max + E`. An interior split also locks one additional range reserve.
-That reserve is separate from the fee. Only one coin can invoke `fund`,
-so two deposits cannot both count the same account output as repayment.
-A wallet without a large enough deposit can use external funding.
+The difference can be negative. For example, replacing a 10 KAS range
+with two 1 KAS ranges releases 8 KAS toward the opening. This surplus
+subsidizes the new claimant. The protocol provides no refund to the
+previous claimant.
 
-Opening requires no signature from the initial controller. Anyone who knows
-`R0` can submit a claim. A third party can fund the opening, but the
-controller script must still match the commitment in the receiving address.
-All unspent payments then follow the ordinary spending path.
+The leader MUST enforce the following inequality once for all deposits.
+
+```text
+A + B + R' >= F + R - f_max
+```
+
+The range script MUST independently require `A + B + R' >= R - f_max`.
+This covers fully sponsored openings, where `F = 0` and no leader runs.
+
+The sponsor contributes `E - X` net. The resulting fee and the combined
+value retained by the account and controller satisfy
+
+```text
+fee = F + R + E - (A + B + R' + X)
+fee <= f_max + (E - X)
+A + B >= F - f_max - r_max
+```
+
+Both limits apply once per opening. The sponsor's own script governs
+authorization of its input. KAA does not constrain the change destination
+or require a particular signature hash type. A sponsor can verify the
+change amount and destination and sign with `SIGHASH_ALL` to commit to
+all outputs.
 
 ### 5. Spending and changing policy
 
 The account and controller are spent together. Each coin spent alongside
 them checks the same account. A transaction MAY spend just the account
-and controller, for example to change policy. When one input checks another
-input's invocation, it MUST verify the canonical KCC-1 invocation, including
-the dispatch tag, against that input's actual signature script.
+and controller, for example to change policy.
 
 1. **Coin.** `spend(i,D)` MUST require input `i` to carry `C` and have
    exactly `P2SH(Account(s,D))` for the coin's own `s`. Multiple coins can
@@ -256,8 +340,8 @@ the dispatch tag, against that input's actual signature script.
    carry the current `D`. It MUST verify that the `authorize` invocation
    names `i` and sets its replacement flag to `D_next != D`. It MUST require
    exactly one continuation authorized by `i`, with `Account(s,D_next)`
-   under `C` and value at least `m`. The next ID MUST be nonzero and
-   distinct from `C`. The account MUST NOT permit closure or release its slot.
+   under `C`. The next ID MUST be nonzero and distinct from `C`. The account
+   MUST NOT permit closure or release its slot.
 3. **Controller.** `authorize` MUST check that the named account's `advance`
    invocation selects this controller input and that the replacement flag
    agrees with the account transition. Its policy MUST authorize the transaction,
@@ -282,12 +366,14 @@ of an account, require a fresh public key and increment a counter. A replacement
 could instead move the account to a two-of-three policy. Neither operation
 requires moving the other coins or notifying senders.
 
-The following example uses KAS, with `r = m = d = 1` and a fee of 0.01 KAS
-per transaction. These amounts are illustrative.
+In the following example, `r_max = 1` KAS and `f_max = 0.01` KAS. The
+sponsor contributes 1 KAS and receives 0.97 KAS in change, covering
+0.03 KAS of the 0.04 KAS opening fee. The next transaction pays a fee
+of 0.01 KAS.
 
 | Transaction | Inputs | Outputs |
 | --- | --- | --- |
-| Open | Range 1, coin 100 | Controller 1, account 97.99, two ranges of 1 each |
+| Open | Range 1, deposits 60 and 40, sponsor 1 | Controller 1, account 97.99, ranges 0.75 and 1.25, sponsor change 0.97 |
 | Pay and rotate | Coin 20, account 97.99, controller 1 | Recipient 12, change 7.99, account 97.99, next controller state 1 |
 
 #### Rotating hashed Schnorr or ECDSA keys
@@ -355,6 +441,15 @@ create an account, both could install the initial controller. A free range
 gives both attempts a common input. Validators can check its availability
 and the split using only the transaction and its spent UTXOs.
 
+### Authenticating deposits and ranges
+
+`Free` identifies the sponsor by reconstructing `Receive(C,s)`, while
+`Receive` authenticates `Free(a,b)`. A deployment can avoid a circular
+dependency by embedding the KCC-1 template hash of `Free` in `Receive`.
+The `Free` program stores the portions of the receive template on either
+side of that hash. During a claim it computes the hash from its own
+authenticated template and inserts it when reconstructing `Receive(C,s)`.
+
 ### Uniqueness of account initialization
 
 For each slot $x$, let $F(x)$ count the live ranges in $C$ containing $x$
@@ -373,12 +468,11 @@ below.
 
 Thus two claims for the same slot from the same state must spend the same
 range outpoint. At most one can succeed in an accepted history. After the
-claim, no transition can put the slot back into a range. This is why the
-account retains its minimum balance even when the owner spends all
-available funds. Releasing the slot would let an old payment reset the
-policy.
+claim, no transition can put the slot back into a range. The requirement
+to create exactly one successor preserves the account independently of
+its balance. Releasing the slot would let an old payment reset the policy.
 
-### Concurrency and storage
+### Concurrency and UTXO count
 
 Claims in different ranges can proceed independently. If two different
 slots share a range, the losing claimant locates the new range and rebuilds
@@ -388,7 +482,8 @@ from one account serialize on its account UTXO.
 Starting with one range, `n` openings leave at most `n+1` ranges and exactly
 `n` accounts. With one active controller UTXO per account this gives at most
 `3n+1` live state UTXOs, excluding ordinary coins and retired controllers.
-Each claim creates at most four outputs, independent of registry size.
+Each claim creates at most five outputs, including sponsor change,
+independent of registry size.
 
 ## Backwards Compatibility
 
@@ -414,9 +509,9 @@ of script execution.
 ### Programs and invocations
 
 Use empty prefixes and suffixes `6a01f0` for Free, `6a01a0` for Account
-and `6a01c0` for Receive. Set `r = m = d = 100000000`,
-`f_max = 1000000` and `V = 10000000000`. Each genesis group contains only
-output 0 of value `100000000`. Registry genesis uses outpoint `(00^32, 0)`
+and `6a01c0` for Receive. Set `r_max = 100000000`,
+`f_max = 1000000` and `max_funding_inputs = 16`. Each genesis group contains
+only output 0 of value `100000000`. Registry genesis uses outpoint `(00^32, 0)`
 to create `Free(0,M)`. Controller genesis uses outpoint `(11^32, 7)` with
 `R0 = 51`. Exponents denote byte repetition.
 
@@ -446,7 +541,7 @@ redeem-script push.
 | `advance(2,D)` | `2a303ff5` | `52 20 D` |
 | `authorize(1,false,abcd)` | `2fd094d6` | `51 00 02 abcd` |
 
-### Splits and fees
+### Range splits
 
 Endpoints and slots in `splits` are decimal strings. An empty list means
 a successful claim with no residual range. A null result means rejection.
@@ -464,14 +559,34 @@ a successful claim with no residual range. A null result means rejection.
 | [254,257] | 255 | [254,254], [256,257] |
 | [254,257] | 256 | [254,255], [257,257] |
 
-| Residual count | Sponsor | Account value | Fee | Result |
+### Funding limits
+
+The `funding` cases test the amount checks independently of input selection.
+The base case combines deposits of 6000000000 and 4000000000 sompi, with
+no sponsor or change. The consumed range and controller each carry 100000000 sompi.
+The residual ranges carry 75000000 and 125000000 sompi. Each row changes
+only the indicated amounts from this base and specifies the account value
+and resulting fee. Commas separate distinct UTXO values.
+
+| Case | Changes from base | Account value | Fee | Result |
 | --- | --- | --- | --- | --- |
-| 2 | 0 | 9799000000 | 1000000 | Accept |
-| 2 | 0 | 9798999999 | 1000001 | Reject |
-| 2 | 3000000 | 9799000000 | 4000000 | Accept |
-| 2 | 3000000 | 9798999999 | 4000001 | Reject |
-| 1 | 0 | 9899000000 | 1000000 | Accept |
-| 0 | 0 | 9999000000 | 1000000 | Accept |
+| two-deposits | None | 9799000000 | 1000000 | Accept |
+| fee-over | None | 9798999999 | 1000001 | Reject |
+| single-deposit | One deposit of 10000000000 | 9799000000 | 1000000 | Accept |
+| sponsored-fee | Sponsor 3000000 | 9799000000 | 4000000 | Accept |
+| sponsored-fee-over | Sponsor 3000000 | 9798999999 | 4000001 | Reject |
+| sponsor-change | Sponsor 100000000, change 97000000 | 9799000000 | 4000000 | Accept |
+| sponsor-change-fee-over | Sponsor 100000000, change 97000000 | 9798999999 | 4000001 | Reject |
+| full-change | Sponsor 100000000, change 100000000 | 9799000000 | 1000000 | Accept |
+| excess-change | Sponsor 100000000, change 100000001 | 9799000000 | 999999 | Reject |
+| reserve-over | Ranges 75000000, 125000001 | 9798999999 | 1000000 | Reject |
+| endpoint | One range 100000000 and controller 50000000 | 9949000000 | 1000000 | Accept |
+| singleton | No residual ranges | 9999000000 | 1000000 | Accept |
+| surplus | Consumed range 1000000000 and two ranges of 100000000 | 10699000000 | 1000000 | Accept |
+| sponsor-only | Same ranges as surplus, no deposits, sponsor 3000000 | 699000000 | 4000000 | Accept |
+| sponsor-only-change | Same ranges as surplus, no deposits, sponsor 100000000, change 97000000 | 699000000 | 4000000 | Accept |
+| sponsor-only-over | Same ranges as surplus, no deposits, sponsor 3000000 | 698999999 | 4000001 | Reject |
+| small-account | Deposits 100000000, 150000000 | 49000000 | 1000000 | Accept |
 
 ### Transition checks
 
@@ -479,11 +594,19 @@ Each case overrides only the indicated fields of its group's `base`.
 Assume all omitted checks pass. The symbols `C2`, `s2` and `D2` denote
 distinct alternatives to the corresponding values above.
 
-- **Claim.** Accept the four-output opening of Section 4 with the first
-  funding row. Reject each of the following changes independently. The
-  range is already spent, `fund` runs at input 2, input 0 authorizes
-  controller genesis, the account is unbound, the controller hash differs,
-  the residuals differ, or a fifth output is present.
+- **Claim.** Accept a four-output opening with two deposits and two residual ranges.
+  Reject a spent range, controller genesis authorized by input 0 or 2,
+  an unbound account, a different controller hash, incorrect residual
+  ranges or a fifth output without a sponsor.
+- **Sponsorship.** Accept a single sponsor alone or after two deposits,
+  with or without a fifth, unbound change output. Reject two sponsors,
+  a sponsor before or between deposits, bound change or two change outputs.
+- **Funding inputs.** The `funding_inputs` list starts at input 1. Accept
+  16 deposits alone or with a final sponsor and change. Reject an empty
+  list, 17 deposits or a leader using `spend` followed by `fund`.
+  With a valid leader, reject a second `fund` input for a different
+  slot (`other-slot`), different endpoints (`other-bounds`) or a matching
+  coin carrying a covenant binding (`bound`).
 - **Spend.** Accept a rotation using coin input 0, account input 1 and
   controller input 2 with the calls above. Reject a different registry,
   slot or controller input lineage, approval of input 0, failed authorization,
@@ -503,8 +626,8 @@ its address belongs to.
 A third party who learns `R0` can trigger opening earlier than the owner
 intended, including the permitted fee and reserve costs. A wallet MUST
 resolve the actual accepted controller ID before signing. An initializer
-can choose a different funding outpoint. A controller that lets the
-initializer choose its owner would make permissionless opening unsafe.
+can choose a different funding outpoint or controller value. Neither
+choice may affect who controls the funds.
 
 Controller code is a separate trust boundary. The range validates a
 commitment to a program and cannot establish that the program protects
@@ -522,8 +645,6 @@ not rule out a pending or abandoned signature.
 An indexer can omit payments or return stale state. Valid script preimages
 alone prove neither completeness nor freshness. Contention for a particular
 range can delay opening, and unused accounts leave persistent state.
-A deployment needs to evaluate its reserves, script costs, storage mass
-and contention under the target network's rules.
 
 ## Copyright
 
